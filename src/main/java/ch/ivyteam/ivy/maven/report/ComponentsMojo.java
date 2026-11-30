@@ -72,22 +72,24 @@ public class ComponentsMojo extends AbstractMojo {
     report();
   }
 
-  private void report() {
+  private void report() throws MojoExecutionException {
     var start = System.currentTimeMillis();
-    var processes = new ProcessReader(mavenProject.getBasedir().toPath()).processes();
+    var projectDir = mavenProject.getBasedir().toPath();
+    var processes = new ProcessReader(projectDir).processes();
 
     JsonReporter processReport = new JsonReporter(loader, getLog());
     processReport.callables(callSubStarts(processes));
     processReport.programs(programs(processes));
-    var json = processReport.finish();
     try {
+      var uiReport = new JsonReporter(loader, getLog());
+      uiReport.jsfComponents(new JsfComponentReader(projectDir, getLog()).components());
       Files.createDirectories(componentReportDir);
-      Path process = componentReportDir.resolve("process.json");
-      Files.writeString(process, json.toPrettyString());
+      Files.writeString(componentReportDir.resolve("process.json"), processReport.finish().toPrettyString());
+      Files.writeString(componentReportDir.resolve("ui.json"), uiReport.finish().toPrettyString());
       var end = System.currentTimeMillis();
-      getLog().info("Components reported at: " + process +" in " + (end - start) + " ms");
+      getLog().info("Components reported at: " + componentReportDir + " (process.json, ui.json) in " + (end - start) + " ms");
     } catch (IOException ex) {
-      throw new RuntimeException("Failed to write component report", ex);
+      throw new MojoExecutionException("Failed to generate component reports", ex);
     }
   }
 

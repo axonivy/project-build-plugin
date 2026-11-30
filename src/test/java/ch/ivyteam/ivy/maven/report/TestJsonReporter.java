@@ -229,6 +229,50 @@ class TestJsonReporter {
         .containsExactly("SubProcessCall", "ProgramInterface");
   }
 
+  @Test
+  void jsf_component_schema() {
+    var personType = MyPerson.class.getName();
+    var component = new JsfComponent(
+        "example.widgets.Chat",
+        "http://ivyteam.ch/jsf/component",
+        "dialog/example/widgets/Chat/Chat.xhtml",
+        "Chat widget",
+        List.of(
+            new JsfAttribute("message", "java.lang.String", null, "Initial message", "hello", true),
+            new JsfAttribute("person", personType, null, null, "#{someBean.person}", false),
+            new JsfAttribute("history", personType + "[]", null, null, null, false),
+            new JsfAttribute("editable", "boolean", null, null, "false", false),
+            new JsfAttribute("onSend", null, "void send(java.lang.String)", null, null, false),
+            new JsfAttribute("context", null, null, null, null, false)));
+    var reporter = new JsonReporter(TestComponentsMojo.testLoader(), new LogCollector());
+
+    reporter.jsfComponents(List.of(component));
+    var ui = reporter.finish();
+    var chat = ui.get("elements").get(0);
+
+    assertThat(chat.get("type").asString()).isEqualTo("JsfComponent");
+    assertThat(chat.get("name").asString()).isEqualTo("example.widgets.Chat");
+    assertThat(chat.get("description").asString()).isEqualTo("Chat widget");
+    assertThat(chat.at("/config/namespace").asString()).isEqualTo("http://ivyteam.ch/jsf/component");
+    assertThat(chat.at("/config/view").asString()).isEqualTo(component.view());
+    var properties = chat.at("/param/properties");
+    assertThat(properties.propertyNames()).containsExactly("message", "person", "history", "editable", "onSend", "context");
+    assertThat(chat.at("/param/required")).extracting(JsonNode::asString).containsExactly("message");
+    assertThat(properties.at("/message/type").asString()).isEqualTo("string");
+    assertThat(properties.at("/message/default").asString()).isEqualTo("hello");
+    assertThat(properties.at("/message/description").asString()).isEqualTo("Initial message");
+    assertThat(properties.at("/person/x-java-type").asString()).isEqualTo(personType);
+    assertThat(properties.at("/person/default").asString()).isEqualTo("#{someBean.person}");
+    var person = properties.at("/person/$ref").asString();
+    assertThat(properties.at("/history/type").asString()).isEqualTo("array");
+    assertThat(properties.at("/history/items/$ref").asString()).isEqualTo(person);
+    assertThat(ui.at(person.substring(1)).get("properties").propertyNames()).containsExactly("firstName", "lastName");
+    assertThat(properties.at("/editable/default").asBoolean()).isFalse();
+    assertThat(properties.at("/onSend/x-jsf-method-signature").asString()).isEqualTo("void send(java.lang.String)");
+    assertThat(properties.get("context").isObject()).isTrue();
+    assertThat(properties.get("context")).isEmpty();
+  }
+
   public static class PlainProgram implements ProgramExecutor {
   }
 

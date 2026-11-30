@@ -1,6 +1,7 @@
 package ch.ivyteam.ivy.maven.report;
 
 import java.lang.reflect.Type;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
@@ -18,6 +19,8 @@ import com.github.victools.jsonschema.generator.SchemaVersion;
 import com.github.victools.jsonschema.module.jackson.JacksonOption;
 import com.github.victools.jsonschema.module.jackson.JacksonSchemaModule;
 
+import ch.ivyteam.ivy.maven.report.JsfComponentReader.JsfAttribute;
+import ch.ivyteam.ivy.maven.report.JsfComponentReader.JsfComponent;
 import ch.ivyteam.ivy.process.model.NodeElement;
 import ch.ivyteam.ivy.process.model.element.Tagable;
 import ch.ivyteam.ivy.process.model.element.activity.ProgramInterface;
@@ -176,4 +179,81 @@ public class JsonReporter {
     return element;
   }
 
+  void jsfComponents(List<JsfComponent> views) {
+    for (var view : views) {
+      var element = elements.addObject();
+      element.put("type", "JsfComponent");
+      element.put("name", view.name());
+      optional(view.description()).ifPresent(description -> element.put("description", description));
+      var config = element.putObject("config");
+      config.put("namespace", view.namespace());
+      config.put("view", view.view());
+      if (!view.attributes().isEmpty()) {
+        var param = object();
+        var props = param.putObject("properties");
+        for (var attribute : view.attributes()) {
+          props.set(attribute.name(), jsfAttribute(attribute));
+          if (attribute.required()) {
+            param.withArray("required").add(attribute.name());
+          }
+        }
+        element.set("param", param);
+      }
+    }
+  }
+
+  private ObjectNode jsfAttribute(JsfAttribute attribute) {
+    var type = optional(attribute.type()).map(String::strip);
+    var schema = type.map(this::jsfTypeSchema).orElseGet(JsonNodeFactory.instance::objectNode);
+    type.ifPresentOrElse(
+        name -> schema.put("x-java-type", name),
+        () -> optional(attribute.methodSignature()).ifPresent(signature -> schema.put("x-jsf-method-signature", signature)));
+    optional(attribute.description()).ifPresent(description -> schema.put("description", description));
+    optional(attribute.defaultValue()).ifPresent(value -> addDefault(schema, value));
+    return schema;
+  }
+
+  private static void addDefault(ObjectNode schema, String value) {
+    if (value.startsWith("#{") && value.endsWith("}")) {
+      schema.put("default", value);
+      return;
+    }
+    switch (schema.path("type").asString("")) {
+      case "boolean" -> {
+        if ("true".equals(value) || "false".equals(value)) {
+          schema.put("default", Boolean.parseBoolean(value));
+        } else {
+          schema.put("default", value);
+        }
+      }
+      case "integer" -> addNumericDefault(schema, value, true);
+      case "number" -> addNumericDefault(schema, value, false);
+      default -> schema.put("default", value);
+    }
+  }
+
+  private static void addNumericDefault(ObjectNode schema, String value, boolean integer) {
+    try {
+      var number = new BigDecimal(value);
+      if (integer) {
+        schema.put("default", number.longValueExact());
+      } else {
+        schema.put("default", number.doubleValue());
+      }
+    } catch (NumberFormatException | ArithmeticException ex) {
+      schema.put("default", value);
+    }
+  }
+
+  private ObjectNode jsfTypeSchema(String name) {
+    if (name.endsWith("[]")) {
+      var schema = JsonNodeFactory.instance.objectNode().put("type", "array");
+      schema.set("items", jsfTypeSchema(name.substring(0, name.length() - 2).stripTrailing()));
+      return schema;
+    }
+    var primitive = Class.forPrimitiveName(name);
+    return primitive == null
+        ? load(name).map(this::typeRef).orElseGet(JsonNodeFactory.instance::objectNode)
+        : typeRef(primitive);
+  }
 }

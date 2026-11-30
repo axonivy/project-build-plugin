@@ -17,7 +17,16 @@ What components?
   - variables.yaml -> schema reflecting the current project settings, keys + defaults, descriptions, ...
 - ui
   - form-components
-  - jsf-components
+  - JSF composite components are reported to `target/components/ui.json`, next to `process.json`, when
+    `report-components` is enabled (`-Divy.report.skipComponents=false`).
+    - Ivy components: `dialog/**/<Dialog>/<Dialog>.xhtml` with `componentType="IvyComponent"` on the composite interface.
+      The tag name is the dotted dialog path under `dialog/`, in the `http://ivyteam.ch/jsf/component` namespace.
+    - Native JSF components: `webContent/resources/<library>/<name>.xhtml` with a composite interface.
+      The tag name is the filename without `.xhtml`, in the `jakarta.faces.composite/<library>` namespace.
+    - Each entry in `elements` includes the tag name, namespace and source view. Declared attributes are published as a
+      `param` JSON Schema with required names, Java type hints (`x-java-type`), literal or expression defaults
+      (`default`), and method signatures (`x-jsf-method-signature`) for
+      method-only attributes. Untyped attributes are not constrained.
   - full dialogs?
 - connect
   - rest-client paths/payload -> benefit over openapi.json?

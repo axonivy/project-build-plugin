@@ -51,10 +51,10 @@ public class TestComponentsMojo {
     mojo.skipComponentsReport = false;
     mojo.execute();
 
-    Path components = mojo.componentReportDir.resolve("process.json");
-    String jsonRaw = Files.readString(components);
-    assertThat(jsonRaw)
-        .contains("elements");
+    var process = Files.readString(mojo.componentReportDir.resolve("process.json"));
+    var ui = Files.readString(mojo.componentReportDir.resolve("ui.json"));
+    assertThat(process).contains("\"elements\"");
+    assertThat(ui).contains("\"elements\"");
   }
 
   @Test
