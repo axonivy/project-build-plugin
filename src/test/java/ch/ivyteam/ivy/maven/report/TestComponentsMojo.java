@@ -67,6 +67,38 @@ public class TestComponentsMojo {
   }
 
   @Test
+  void transientFieldsWithGettersAreReported() throws Exception {
+    var processFile = mojo.mavenProject.getBasedir().toPath().resolve("process/myFunction.p.json");
+    try (var in = Files.newInputStream(processFile)) {
+      var process = ProcessReader.readProcess(in, new ProcessName("myFunction", ""));
+      var start = process.search().type(CallSubStart.class).findOne();
+      start.setSignature(start.getSignature()
+          .setInputParameters(List.of(new VariableDesc("data", NewMail.class.getName()))));
+
+      var reporter = new JsonReporter(testLoader(), mojo.getLog());
+      reporter.callables(Stream.of(start));
+      var json = reporter.finish();
+      var dataRef = json.get("elements").get(0).get("param").get("properties").get("data").get("$ref").asString();
+      var definitionName = dataRef.substring(dataRef.lastIndexOf('/') + 1);
+      var properties = json.get("$defs").get(definitionName).get("properties");
+      assertThat(properties.propertyNames()).containsExactly("subject");
+      assertThat(properties.get("subject").get("type").asString()).isEqualTo("string");
+    }
+  }
+
+  public static class NewMail extends ch.ivyteam.ivy.scripting.objects.CompositeObject {
+    private transient String subject;
+
+    public String getSubject() {
+      return subject;
+    }
+
+    public void setSubject(String subject) {
+      this.subject = subject;
+    }
+  }
+
+  @Test
   void repeatedProjectTypesShareDefinitions(@TempDir Path temp) throws Exception {
     var source = temp.resolve("Person.java");
     Files.writeString(source, """
