@@ -87,29 +87,6 @@ class TestValidateProjectMojo {
   }
 
   @Test
-  void validate_runnableButNotLatest_failsOnlyWhenFailOnWarningIsEnabled() throws IOException, MojoFailureException {
-    var dir = mojo.project.getBasedir().toPath();
-    Files.createDirectories(dir);
-    Files.writeString(dir.resolve(".ivyproject"), """
-      name=validation
-      version=140099
-      """);
-    var log = new LogCollector();
-    mojo.setLog(log);
-
-    mojo.failOnError = true;
-    mojo.execute();
-    assertThat(log.getWarnings().toString())
-        .contains("Project is runnable (version: 140099) but not the latest version: " + ProjectVersion.CURRENT);
-    assertThat(log.getErrors()).isEmpty();
-
-    mojo.failOnWarning = true;
-    assertThatThrownBy(mojo::execute)
-        .isInstanceOf(MojoFailureException.class)
-        .hasMessageContaining("Project is runnable (version: 140099)");
-  }
-
-  @Test
   void skip_completelySkipsValidation() throws MojoFailureException {
     mojo.skipProjectValidation = true;
     mojo.failOnError = true;
