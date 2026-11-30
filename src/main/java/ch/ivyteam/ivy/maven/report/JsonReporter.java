@@ -125,6 +125,8 @@ public class JsonReporter {
   private static SchemaBuilder schemaGenerator() {
     var config = new SchemaGeneratorConfigBuilder(SchemaVersion.DRAFT_2019_09, OptionPreset.PLAIN_JSON)
         .with(Option.DEFINITIONS_FOR_ALL_OBJECTS)
+        .with(Option.GETTER_METHODS)
+        .with(Option.FIELDS_DERIVED_FROM_ARGUMENTFREE_METHODS)
         .build();
     return new SchemaGenerator(config).buildMultipleSchemaDefinitions();
   }
