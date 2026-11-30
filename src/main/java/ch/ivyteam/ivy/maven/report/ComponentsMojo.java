@@ -51,9 +51,14 @@ public class ComponentsMojo extends AbstractMojo {
   @Parameter(property = "ivy.report.includeTags", defaultValue = "CONNECTOR")
   List<String> includeTags;
 
+  private ProjectTypeLoader projectTypeLoader;
+
   Function<String, Type> loader = it -> {
-    var projectContext = new ProjectContextFactory(mavenProject, session, projectBuilder, getLog());
-    return new ProjectTypeLoader(projectContext).loadType(it);
+    if (projectTypeLoader == null) {
+      var projectContext = new ProjectContextFactory(mavenProject, session, projectBuilder, getLog());
+      projectTypeLoader = new ProjectTypeLoader(projectContext);
+    }
+    return projectTypeLoader.loadType(it);
   };
 
   @Override
