@@ -136,10 +136,7 @@ public class ValidateProjectMojo extends AbstractMojo {
     if (!version.isLatest()) {
       if (version.isRunnable()) {
         var message = "Project is runnable (version: " + version + ") but not the latest version: " + ProjectVersion.CURRENT;
-        getLog().warn(message);
-        if (failOnWarning) {
-          throw new MojoFailureException(message);
-        }
+        getLog().info(message);
       } else {
         var message = "Project is outdated (version: " + version + "). Convert it to the current version (" + ProjectVersion.CURRENT + ").";
         getLog().error(message);
