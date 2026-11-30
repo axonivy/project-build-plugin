@@ -35,8 +35,8 @@ public class ValidateProjectMojo extends AbstractMojo {
   boolean skipProjectValidation;
 
   /**
-   * Set to <code>true</code> to fail the build if project validation reports errors. 
-   * 
+   * Set to <code>true</code> to fail the build if project validation reports errors.
+   *
    * @since 14.0.2
    */
   @Parameter(property = "ivy.validation.failOnError", defaultValue = "false")
@@ -52,13 +52,23 @@ public class ValidateProjectMojo extends AbstractMojo {
   boolean failOnWarning;
 
   /**
-   * Set to <code>false</code> to perform the validation of ivyScript code
-   * within ivy processes.
+   * Set to <code>true</code> to skip IvyScript validation within processes.
+   * This does not disable other process or project checks.
+   *
+   * @see #excludeValidators
+   * @see #skipProjectValidation
+   *
+   * @since 14.0.3
+   */
+  @Parameter(property = "ivy.validation.skipIvyScript", defaultValue = "false")
+  boolean skipIvyScriptValidation;
+
+  /**
+   * Set to <code>true</code> to skip all project validation for backward compatibility.
    *
    * @deprecated use {@link #skipProjectValidation} (property <code>ivy.validation.skip</code>)
-   *             instead, which skips the validation entirely rather than
-   *             just the script validation part. This parameter will be
-   *             removed in a future version.
+   *             to skip all project validation, or {@link #skipIvyScriptValidation}
+   *             (property <code>ivy.validation.skipIvyScript</code>) to skip only IvyScript validation.
    * @since 8.0.3
    */
   @Deprecated(since = "14.0.0", forRemoval = true)
@@ -155,7 +165,7 @@ public class ValidateProjectMojo extends AbstractMojo {
     for (var validator : validators) {
       validator.validate(ctx).messages().forEach(reporter::report);
     }
-    reporter.logSummary(project.getName(), System.currentTimeMillis() - start, filter.skipped());
+    reporter.logSummary(project.getName(), System.currentTimeMillis() - start, filter.skipped(), ctx.skipIvyScriptValidation());
     if (failOnError && reporter.hasErrors()) {
       throw new MojoFailureException("Project validation failed because of validation errors. See the validation summary above.");
     }
@@ -164,10 +174,11 @@ public class ValidateProjectMojo extends AbstractMojo {
     }
   }
 
-  private static ProjectValidatorContext validationContextOf(ProjectCtxt p) {
+  private ProjectValidatorContext validationContextOf(ProjectCtxt p) {
     return ProjectValidatorContext.create()
         .project(p.project())
         .isMaven(true)
+        .skipIvyScriptValidation(skipIvyScriptValidation)
         .allProjects(p.all())
         .javaIndex(JavaIndex.of(p.project(), p.classLoader()))
         .toContext();

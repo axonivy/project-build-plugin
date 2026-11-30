@@ -42,7 +42,7 @@ class ValidationReporter {
     }
   }
 
-  void logSummary(String projectName, long durationMs, List<String> skippedValidators) {
+  void logSummary(String projectName, long durationMs, List<String> skippedValidators, boolean skipIvyScriptValidation) {
     log.info("Project validation finished with " + findingsSummary());
     var logger = summaryLogger();
     logger.accept(RULE);
@@ -53,7 +53,7 @@ class ValidationReporter {
     logger.accept("  Info:      " + count(Severity.INFO));
     logger.accept("  Total:     " + total());
     logger.accept("  Duration:  " + durationMs + " ms");
-    logSkipped(logger, skippedValidators);
+    logSkipped(logger, skippedValidators, skipIvyScriptValidation);
     logger.accept("  Validation Codes: "
         + Advisor.getAdvisor().getDocBaseUrl() + "/en/reference/validation/index.html");
     logger.accept(RULE);
@@ -67,7 +67,10 @@ class ValidationReporter {
     return fileCount + " file" + (fileCount > 1 ? "s" : "") + " with findings";
   }
 
-  private void logSkipped(Consumer<CharSequence> logger, List<String> skippedValidators) {
+  private void logSkipped(Consumer<CharSequence> logger, List<String> skippedValidators, boolean skipIvyScriptValidation) {
+    if (skipIvyScriptValidation) {
+      logger.accept("  IvyScript validation: skipped");
+    }
     if (skippedValidators == null || skippedValidators.isEmpty()) {
       return;
     }

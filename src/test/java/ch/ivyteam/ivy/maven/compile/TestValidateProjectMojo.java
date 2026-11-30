@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.util.List;
 
 import org.apache.maven.api.plugin.testing.InjectMojo;
+import org.apache.maven.api.plugin.testing.MojoParameter;
 import org.apache.maven.api.plugin.testing.MojoTest;
 import org.apache.maven.plugin.MojoFailureException;
 import org.junit.jupiter.api.BeforeEach;
@@ -58,7 +59,7 @@ class TestValidateProjectMojo {
         .contains("config/variables.yaml:[Test] Variable 'Test' is defined multiple times in variables.yaml")
         .contains("dataclass/validation/BusinessProcessData.d.json:[#class] The namespace 'invalid' does not match the directory of the Data Class")
         .contains("process/validation/TestProcess.p.json:[f0.signature] Invalid character in signature name at position 1")
-        .contains("process/validation/TestIvyScript.p.json:[f4.output.code] Variable 'wrong' cannot be resolved")        
+        .contains("process/validation/TestIvyScript.p.json:[f4.output.code] Variable 'wrong' cannot be resolved")
         .contains("dialog/validation/TestForm/TestForm.f.json:[button1] Button action cannot be empty")
         .contains("config/databases.yaml:[testdb] The database connection key 'testdb' is duplicated in project 'empty-project'")
         .contains("dialog/validation/TestDialog/TestDialog.xhtml:[9,7] The element type \"h:form\" must be terminated by the matching end-tag \"</h:form>\"");
@@ -102,6 +103,24 @@ class TestValidateProjectMojo {
     assertThat(log.getInfos().toString()).contains("Skipping ivy project validation");
     assertThat(log.getErrors()).isEmpty();
     assertThat(log.getWarnings()).isEmpty();
+  }
+
+  @Test
+  @InjectMojo(goal = ValidateProjectMojo.GOAL)
+  @MojoParameter(name = "skipIvyScriptValidation", value = "true")
+  @MojoParameter(name = "failOnError", value = "true")
+  void skipIvyScriptValidation_keepsOtherValidation(ValidateProjectMojo configuredMojo) {
+    var log = new LogCollector();
+    configuredMojo.setLog(log);
+
+    assertThatThrownBy(configuredMojo::execute)
+        .isInstanceOf(MojoFailureException.class)
+        .hasMessageContaining("validation errors");
+    assertThat(log.getErrors().toString())
+        .contains("IvyScript validation: skipped")
+        .doesNotContain("Skipped validators", "[ivy.process.ivy-script-validation-message]")
+        .contains("process/validation/TestProcess.p.json:[f0.signature] Invalid character in signature name at position 1")
+        .contains("config/roles.yaml:[HR Manager] Role 'HR Manager' has an unknown parent 'Manager'");
   }
 
   @SuppressWarnings("removal")
@@ -231,7 +250,7 @@ class TestValidateProjectMojo {
     mojo.setLog(log);
     mojo.execute();
 
-    assertThat(log.getErrors().toString()).doesNotContain("Skipped validators");
+    assertThat(log.getErrors().toString()).doesNotContain("Skipped validators", "IvyScript validation: skipped");
   }
 
   @Test
