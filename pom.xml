@@ -49,6 +49,7 @@
     <skip.it.build.plugin>false</skip.it.build.plugin>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <ivy.api>14.0.3-SNAPSHOT</ivy.api>
+    <victools.version>5.0.0</victools.version>
   </properties>
 
   <distributionManagement>
@@ -141,7 +142,13 @@
     <dependency>
       <groupId>com.github.victools</groupId>
       <artifactId>jsonschema-generator</artifactId>
-      <version>5.0.0</version>
+      <version>${victools.version}</version>
+      <scope>compile</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.github.victools</groupId>
+      <artifactId>jsonschema-module-jackson</artifactId>
+      <version>${victools.version}</version>
       <scope>compile</scope>
     </dependency>
 
