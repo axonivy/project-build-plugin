@@ -1,6 +1,7 @@
 package ch.ivyteam.ivy.maven.report;
 
 import java.lang.reflect.Type;
+import java.net.URLClassLoader;
 
 import ch.ivyteam.ivy.maven.project.ProjectContextFactory;
 
@@ -26,7 +27,8 @@ class ProjectTypeLoader {
       return classLoader;
     }
     var ctx = projectContext.create();
-    this.classLoader = ctx.classLoader();
+    this.classLoader = new URLClassLoader(((URLClassLoader) ctx.classLoader()).getURLs(), 
+      ProjectTypeLoader.class.getClassLoader());
     return classLoader;
   }
 }

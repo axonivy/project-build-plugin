@@ -1,0 +1,17 @@
+{
+  "$schema" : "https://json-schema.axonivy.com/14.0/project/process.json",
+  "id" : "1A0A8D5FE3FE4B0",
+  "config" : {
+    "data" : "com.axonivy.test.ReportData"
+  },
+  "elements" : [ {
+      "id" : "f0",
+      "type" : "ProgramInterface",
+      "config" : {
+        "javaClass" : "com.axonivy.test.program.ReportProgram"
+      },
+      "visual" : {
+        "at" : { "x" : 96, "y" : 64 }
+      }
+    } ]
+}

@@ -10,7 +10,6 @@ import ch.ivyteam.ivy.process.program.config.ProgramConfigProvider;
 
 /**
  * Loads program instances and retrieves their configuration types.
- * Work-around with reflection; due to classloader constraints.
  */
 class ProgramLoader {
 
@@ -21,37 +20,11 @@ class ProgramLoader {
   }
 
   Optional<Type> programConfigType(Object program) {
-    var providerInterface = findInterface(program.getClass(), ProgramConfigProvider.class.getName());
-    if (providerInterface.isEmpty()) {
-      return Optional.empty();
+    if (program instanceof ProgramConfigProvider provider) {
+      return Optional.of(provider.configType());
     }
-    try {
-      Object configType = providerInterface.get().getMethod("configType").invoke(program);
-      if (configType instanceof Type type) {
-        return Optional.of(type);
-      }
-      log.error("Failed to read program config type from " + program.getClass()
-          + ": configType() did not return a type");
-    } catch (ReflectiveOperationException ex) {
-      log.error("Failed to read program config type from " + program.getClass(), ex);
-    }
+    log.warn("Not a config provider "+program);
     return Optional.empty();
-  }
-
-  private static Optional<Class<?>> findInterface(Class<?> type, String interfaceName) {
-    if (type == null) {
-      return Optional.empty();
-    }
-    for (Class<?> implementedInterface : type.getInterfaces()) {
-      if (interfaceName.equals(implementedInterface.getName())) {
-        return Optional.of(implementedInterface);
-      }
-      var inherited = findInterface(implementedInterface, interfaceName);
-      if (inherited.isPresent()) {
-        return inherited;
-      }
-    }
-    return findInterface(type.getSuperclass(), interfaceName);
   }
 
   Object programInstance(Type programType) {
