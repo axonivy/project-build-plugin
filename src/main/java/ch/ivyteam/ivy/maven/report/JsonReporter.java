@@ -15,7 +15,12 @@ import com.github.victools.jsonschema.generator.SchemaBuilder;
 import com.github.victools.jsonschema.generator.SchemaGenerator;
 import com.github.victools.jsonschema.generator.SchemaGeneratorConfigBuilder;
 import com.github.victools.jsonschema.generator.SchemaVersion;
+import com.github.victools.jsonschema.module.jackson.JacksonOption;
+import com.github.victools.jsonschema.module.jackson.JacksonSchemaModule;
 
+import ch.ivyteam.ivy.process.model.NodeElement;
+import ch.ivyteam.ivy.process.model.element.Tagable;
+import ch.ivyteam.ivy.process.model.element.activity.ProgramInterface;
 import ch.ivyteam.ivy.process.model.element.activity.SubProcessCall;
 import ch.ivyteam.ivy.process.model.element.activity.value.ProcessCallSignature;
 import ch.ivyteam.ivy.process.model.element.event.start.CallSubStart;
@@ -24,6 +29,7 @@ import ch.ivyteam.ivy.process.model.value.scripting.VariableDesc;
 import ch.ivyteam.ivy.process.schema.adapter.call.ProcessRefAdapter;
 import ch.ivyteam.ivy.scripting.types.loader.QualifiedTypeLoader;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
 import tools.jackson.databind.node.StringNode;
@@ -33,6 +39,7 @@ public class JsonReporter {
   private final Function<String, Type> typeLoader;
   private final SchemaBuilder schemaGenerator;
   private final ObjectNode components;
+  private final ArrayNode elements;
   private final Log log;
 
   public JsonReporter(Function<String, Type> typeLoader, Log log) {
@@ -40,27 +47,15 @@ public class JsonReporter {
     this.log = log;
     this.schemaGenerator = schemaGenerator();
     this.components = JsonNodeFactory.instance.objectNode();
+    this.elements = components.putArray("elements");
   }
 
   public void callables(Stream<CallSubStart> callables) {
-    var elements = components.putArray("elements");
     callables.forEach(callable -> elements.add(reportJson(callable)));
   }
 
   private ObjectNode reportJson(CallSubStart callable) {
-    var element = JsonNodeFactory.instance.objectNode();
-    element.put("type", SubProcessCall.class.getSimpleName());
-    optional(callable.getName())
-        .ifPresent(name -> element.put("name", name));
-    optional(callable.getDescription())
-        .ifPresent(description -> element.put("description", description));
-    callable.getShape().getCustomSymbol()
-        .ifPresent(symbol -> element.put("icon", symbol.toASCIIString()));
-    var tags = callable.getTags().toList();
-    if (!tags.isEmpty()) {
-      var tagsArray = element.putArray("tags");
-      tags.forEach(tagsArray::add);
-    }
+    var element = element(callable, SubProcessCall.class.getSimpleName());
 
     CallSignature signature = callable.getSignature();
     var config = element.putObject("config");
@@ -77,7 +72,26 @@ public class JsonReporter {
     return element;
   }
 
-  private Optional<String> optional(String name) {
+  private static ObjectNode element(NodeElement node, String type) {
+    var element = JsonNodeFactory.instance.objectNode();
+    element.put("type", type);
+    optional(node.getName())
+        .ifPresent(name -> element.put("name", name));
+    optional(node.getDescription())
+        .ifPresent(description -> element.put("description", description));
+    node.getShape().getCustomSymbol()
+        .ifPresent(symbol -> element.put("icon", symbol.toASCIIString()));
+    if (node instanceof Tagable tagable) {
+      var tags = tagable.getTags().toList();
+      if (!tags.isEmpty()) {
+        var tagsArray = element.putArray("tags");
+        tags.forEach(tagsArray::add);
+      }
+    }
+    return element;
+  }
+
+  private static Optional<String> optional(String name) {
     return Optional.ofNullable(name)
         .filter(Predicate.not(String::isBlank));
   }
@@ -124,6 +138,7 @@ public class JsonReporter {
 
   private static SchemaBuilder schemaGenerator() {
     var config = new SchemaGeneratorConfigBuilder(SchemaVersion.DRAFT_2019_09, OptionPreset.PLAIN_JSON)
+        .with(new JacksonSchemaModule(JacksonOption.RESPECT_JSONPROPERTY_REQUIRED))
         .with(Option.DEFINITIONS_FOR_ALL_OBJECTS)
         .with(Option.GETTER_METHODS)
         .with(Option.FIELDS_DERIVED_FROM_ARGUMENTFREE_METHODS)
@@ -143,6 +158,22 @@ public class JsonReporter {
 
   private static ObjectNode object() {
     return JsonNodeFactory.instance.objectNode().put("type", "object");
+  }
+
+  public void programs(Stream<ProgramInterface> programs) {
+    programs.forEach(program -> elements.add(reportJson(program)));
+  }
+
+  private JsonNode reportJson(ProgramInterface program) {
+    var element = element(program, ProgramInterface.class.getSimpleName());
+
+    var config = element.putObject("config");
+    config.put("javaClass", program.getJavaClass().className());
+    var configType = load(program.getJavaClass().className())
+        .map(new ProgramLoader(log)::programInstance)
+        .flatMap(new ProgramLoader(log)::programConfigType);
+    configType.ifPresent(type -> config.putObject("userConfig").set("type", typeRef(type)));
+    return element;
   }
 
 }

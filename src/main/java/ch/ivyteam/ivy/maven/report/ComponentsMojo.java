@@ -23,6 +23,7 @@ import org.apache.maven.project.ProjectBuilder;
 import ch.ivyteam.ivy.maven.project.ProjectContextFactory;
 import ch.ivyteam.ivy.process.model.Process;
 import ch.ivyteam.ivy.process.model.ProcessKind;
+import ch.ivyteam.ivy.process.model.element.activity.ProgramInterface;
 import ch.ivyteam.ivy.process.model.element.event.start.CallSubStart;
 
 /**
@@ -74,10 +75,10 @@ public class ComponentsMojo extends AbstractMojo {
   private void report() {
     var start = System.currentTimeMillis();
     var processes = new ProcessReader(mavenProject.getBasedir().toPath()).processes();
-    var callables = callSubStarts(processes);
 
     JsonReporter processReport = new JsonReporter(loader, getLog());
-    processReport.callables(callables);
+    processReport.callables(callSubStarts(processes));
+    processReport.programs(programs(processes));
     var json = processReport.finish();
     try {
       Files.createDirectories(componentReportDir);
@@ -96,6 +97,11 @@ public class ComponentsMojo extends AbstractMojo {
         .flatMap(sub -> sub.search().type(CallSubStart.class)
             .and(start -> hasTag(start.getTags().toList(), includeTags))
             .findDeep().stream());
+  }
+
+  private Stream<ProgramInterface> programs(List<Process> processes) {
+    return processes.stream() // no tag filtering; ProgramInterface are always exposed (icon filter?)
+        .flatMap(sub -> sub.search().type(ProgramInterface.class).findDeep().stream());
   }
 
   private static boolean hasTag(List<String> tags, List<String> includeTags) {

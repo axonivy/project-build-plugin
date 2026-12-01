@@ -9,12 +9,19 @@ import org.junit.jupiter.api.Test;
 
 import ch.ivyteam.ivy.maven.log.LogCollector;
 import ch.ivyteam.ivy.process.model.Process;
+import ch.ivyteam.ivy.process.model.element.activity.ProgramInterface;
 import ch.ivyteam.ivy.process.model.element.event.start.CallSubStart;
+import ch.ivyteam.ivy.process.model.element.value.bean.JavaClass;
 import ch.ivyteam.ivy.process.model.value.ProcessName;
 import ch.ivyteam.ivy.process.model.value.scripting.VariableDesc;
+import ch.ivyteam.ivy.process.program.activity.ProgramExecutor;
+import ch.ivyteam.ivy.process.program.config.ProgramConfigProvider;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonPropertyDescription;
 
 class TestJsonReporter {
 
@@ -53,7 +60,8 @@ class TestJsonReporter {
   void process_typeRefs() {
     var process = loadProcess("/base/process/myFunction.p.json", "myFunction");
     var start = process.search().type(CallSubStart.class).findOne();
-    var updated = start.getSignature().setInputParameters(List.of(new VariableDesc("user", MyPerson.class.getName())));
+    var updated = start.getSignature()
+        .setInputParameters(List.of(new VariableDesc("user", MyPerson.class.getName())));
     start.setSignature(updated);
 
     var json = reportCallables(process);
@@ -98,7 +106,8 @@ class TestJsonReporter {
     var process = loadProcess("/base/process/myFunction.p.json", "myFunction");
     var start = process.search().type(CallSubStart.class).findOne();
     var updated = start.getSignature()
-        .setInputParameters(List.of(new VariableDesc("user", "java.util.List<" + MyPerson.class.getName() + ">")))
+        .setInputParameters(
+            List.of(new VariableDesc("user", "java.util.List<" + MyPerson.class.getName() + ">")))
         .setOutputParameters(List.of());
     start.setSignature(updated);
 
@@ -113,6 +122,124 @@ class TestJsonReporter {
         .isEqualTo("#/$defs/MyPerson");
 
   }
+
+  @Test
+  void program_config() {
+    var process = loadProcess("/base/process/myFunction.p.json", "myFunction");
+    var program = process.add().element(ProgramInterface.class);
+    program.setJavaClass(new JavaClass(CustomProgram.class.getName()));
+
+    var json = reportProgramJsonNode(process);
+    var custom = json.get("elements").get(0);
+    var config = custom.get("config");
+    assertThat(config.get("javaClass").asString())
+        .isEqualTo(CustomProgram.class.getName());
+
+    assertThat(config.get("userConfig").get("type").get("$ref").asString())
+        .isEqualTo("#/$defs/AgentSchema");
+
+    var agent = json.get("$defs").get("AgentSchema");
+    var props = (ObjectNode) agent.get("properties");
+    assertThat(props.propertyNames())
+        .containsOnly(
+            "system",
+            "query",
+
+            "provider",
+            "model",
+            "temperature",
+            "maxOutputTokens",
+
+            "tools",
+            "toolsDynamic",
+
+            "inputGuardrails",
+            "outputGuardrails",
+
+            "resultType",
+            "resultMapping");
+
+    var system = props.get("system");
+    assertThat(system.get("type").asString())
+        .isEqualTo("string");
+    assertThat(system.get("description").asString())
+        .as("Description for properties are propagated")
+        .isEqualTo("system prompt for the agent");
+
+    var required = (ArrayNode) agent.get("required");
+    assertThat(required.elements()).extracting(JsonNode::asString)
+        .as("Required fields are propagated")
+        .containsOnly("query");
+  }
+
+  public static class CustomProgram implements ProgramExecutor, ProgramConfigProvider {
+
+    @Override
+    public Class<?> configType() {
+      return AgentSchema.class;
+    }
+
+    public static record AgentSchema(
+        @JsonPropertyDescription("system prompt for the agent") String system, // macro
+        @JsonProperty(required = true) @JsonPropertyDescription("user prompt for the agent") String query, // macro
+
+        String provider, // enum (rt-eval)
+        String model,
+        String temperature,
+        Integer maxOutputTokens,
+
+        List<String> inputGuardrails,
+        List<String> outputGuardrails,
+
+        List<String> tools,
+        String toolsDynamic, // script
+
+        String resultMapping, // script
+        String resultType // script
+    ) {
+    } // script) {}
+  }
+
+  @Test
+  void program_without_config_provider() {
+    var process = loadProcess("/base/process/myFunction.p.json", "myFunction");
+    var program = process.add().element(ProgramInterface.class);
+    program.setJavaClass(new JavaClass(PlainProgram.class.getName()));
+
+    var json = reportProgramJsonNode(process);
+    var config = json.get("elements").get(0).get("config");
+    assertThat(config.get("javaClass").asString())
+        .isEqualTo(PlainProgram.class.getName());
+    assertThat(config.get("userConfig"))
+        .isNull();
+  }
+
+  @Test
+  void process_report_appends_element_types() {
+    var process = loadProcess("/base/process/myFunction.p.json", "myFunction");
+    var program = process.add().element(ProgramInterface.class);
+    program.setJavaClass(new JavaClass(PlainProgram.class.getName()));
+
+    var reporter = new JsonReporter(TestComponentsMojo.testLoader(), new LogCollector());
+    reporter.callables(process.search().type(CallSubStart.class).findDeep().stream());
+    reporter.programs(process.search().type(ProgramInterface.class).findDeep().stream());
+
+    assertThat(reporter.finish().get("elements"))
+        .extracting(element -> element.get("type").asString())
+        .containsExactly("SubProcessCall", "ProgramInterface");
+  }
+
+  public static class PlainProgram implements ProgramExecutor {
+  }
+
+  private static JsonNode reportProgramJsonNode(Process process) {
+    var reporter = new JsonReporter(TestComponentsMojo.testLoader(), new LogCollector());
+    var callables = process.search().type(ProgramInterface.class).findDeep();
+    reporter.programs(callables.stream());
+    return reporter.finish();
+  }
+
+  
 
   private static JsonNode reportCallables(Process process) {
     var reporter = new JsonReporter(TestComponentsMojo.testLoader(), new LogCollector());
