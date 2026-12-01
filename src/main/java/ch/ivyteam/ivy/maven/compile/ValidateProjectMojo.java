@@ -159,6 +159,9 @@ public class ValidateProjectMojo extends AbstractMojo {
 
     var filter = new ValidatorFilter(excludeValidators, getLog());
     var validators = filter.apply(ProjectValidator.all());
+    if (skipIvyScriptValidation) {
+      getLog().info("Skipping IvyScript validator");
+    }
 
     var reporter = new ValidationReporter(getLog(), project);
     var ctx = validationContextOf(projectCtx);
