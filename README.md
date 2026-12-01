@@ -39,8 +39,6 @@ Maven plugin for the automated building of Axon Ivy Projects.
   - If this change reflects a major bump, update the `versionPrefix` query parameter in the badge URLs below.
   - Add the appropriate label (`major` or `minor`) to the pull request so that the release drafter creates a separate, versioned release draft for the `master` branch and tracks changes appropriately.
 
-- Raise `project-build-plugin` in consuming repos by triggering the [raise version job][raise-version-job].
-
 ## Authors
 
 [ivyTeam](https://developer.axonivy.com/)
