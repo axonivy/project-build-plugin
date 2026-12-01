@@ -22,7 +22,16 @@ class TestValidationMessageFormatter {
     var path = List.of("1478B7E447CD01B2-S10-f17", "query", "offset");
     var message = message(file, path);
     assertThat(ValidationMessageFormatter.format(message, BASEDIR))
-        .isEqualTo("process/Test.p.json:[f17.query.offset] " + TEXT + VALIDATION_CODE);
+        .isEqualTo("process/Test.p.json:[S10.f17.query.offset] " + TEXT + VALIDATION_CODE);
+  }
+
+  @Test
+  void processPidWithNestedSubprocessesIsFormatted() {
+    var file = file("process/Test.p.json");
+    var path = List.of("1478B7E447CD01B2-S0-S0-f1", "query", "offset");
+    var message = message(file, path);
+    assertThat(ValidationMessageFormatter.format(message, BASEDIR))
+        .isEqualTo("process/Test.p.json:[S0.S0.f1.query.offset] " + TEXT + VALIDATION_CODE);
   }
 
   @Test
