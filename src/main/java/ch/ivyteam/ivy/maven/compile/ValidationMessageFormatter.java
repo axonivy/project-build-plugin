@@ -61,8 +61,8 @@ final class ValidationMessageFormatter {
   }
 
   private static String shortenProcessPid(String pid) {
-    var fieldId = PID.of(pid).getFieldId();
-    return fieldId.isEmpty() ? pid : fieldId;
+    var fieldIds = PID.of(pid).getFieldIds();
+    return fieldIds.isEmpty() ? pid : fieldIds.replace(PID.SEPARATOR, ".");
   }
 
   private static String relativize(URI file, URI basedir) {
