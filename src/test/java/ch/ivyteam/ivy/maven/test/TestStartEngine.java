@@ -21,7 +21,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.concurrent.TimeUnit;
 
 import org.apache.maven.api.di.Provides;
 import org.apache.maven.api.plugin.testing.InjectMojo;
@@ -80,7 +79,7 @@ class TestStartEngine {
           .endsWith("/");
       assertThat(Path.of(getProperty(EngineControl.Property.TEST_ENGINE_LOG))).exists();
     } finally {
-      kill(startedProcess);
+      stopEngine(startedProcess);
     }
   }
 
@@ -163,7 +162,7 @@ class TestStartEngine {
       startedProcess = mojo.startEngine();
       assertThat(engineDirTarget).exists();
     } finally {
-      kill(startedProcess);
+      stopEngine(startedProcess);
     }
   }
 
@@ -183,13 +182,13 @@ class TestStartEngine {
       startedProcess = mojo.startEngine();
       assertThat(engineDirTarget).exists();
       assertThat(log.getWarnings().toString()).doesNotContain("Skipping copy");
-      kill(startedProcess);
+      stopEngine(startedProcess);
 
       startedProcess = mojo.startEngine();
       assertThat(engineDirTarget).exists();
       assertThat(log.getWarnings().toString()).contains("Skipping copy");
     } finally {
-      kill(startedProcess);
+      stopEngine(startedProcess);
     }
   }
 
@@ -207,7 +206,7 @@ class TestStartEngine {
       assertFileExecutable(engineTarget.resolve("opensearch/bin/opensearch"));
       assertFileExecutable(engineTarget.resolve("opensearch/bin/opensearch.bat"));
     } finally {
-      kill(startedProcess);
+      stopEngine(startedProcess);
     }
   }
 
@@ -217,11 +216,9 @@ class TestStartEngine {
         .isExecutable();
   }
 
-  private static void kill(Process startedProcess) throws Exception {
+  private void stopEngine(Process startedProcess) throws Exception {
     if (startedProcess != null) {
-      var exit = startedProcess.onExit();
-      startedProcess.destroy();
-      exit.get(60, TimeUnit.SECONDS);
+      mojo.stopEngine();
     }
   }
 

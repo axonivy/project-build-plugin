@@ -20,8 +20,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Properties;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
 
 import org.apache.maven.api.di.Provides;
 import org.apache.maven.api.plugin.testing.InjectMojo;
@@ -113,7 +111,7 @@ class TestDeployToRunningEngine {
       assertThat(deployedIarLogFile).exists();
       assertThat(Assertions.linesOf(deployedIarLogFile)).haveAtLeast(1, new Condition<>(s -> s.contains("Deploying users ..."), ""));
     } finally {
-      kill(startedProcess);
+      stopEngine(startedProcess);
     }
   }
 
@@ -165,7 +163,7 @@ class TestDeployToRunningEngine {
           .contains("Deploying users ...")
           .doesNotContain("deployDirectory is set but will not be used for HTTP Deployment.");
     } finally {
-      kill(startedProcess);
+      stopEngine(startedProcess);
     }
   }
 
@@ -178,11 +176,9 @@ class TestDeployToRunningEngine {
         .resolve(iar.getFileName().toString());
   }
 
-  private static void kill(Process startedProcess) throws Exception {
+  private void stopEngine(Process startedProcess) throws Exception {
     if (startedProcess != null) {
-      CompletableFuture<Process> close = startedProcess.onExit();
-      startedProcess.destroy();
-      close.get(60, TimeUnit.SECONDS); // properly shut-down; to make file-cleanup work
+      mojo.stopEngine();
     }
   }
 

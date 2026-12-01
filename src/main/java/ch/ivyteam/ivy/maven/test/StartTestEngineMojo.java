@@ -115,12 +115,18 @@ public class StartTestEngineMojo extends AbstractIntegrationTestMojo {
     }
   }
 
+  private EngineControl engineControl;
+
   public Process startEngine() throws Exception {
     var engineDir = engineDir();
     var vmOptions = new EngineVmOptions(additionalClasspath, additionalVmOptions, additionalVmArgs);
     var ctx = new EngineMojoContext(engineDir, project, getLog(), engineLogFile, vmOptions, startTimeoutInSeconds);
-    var engineControl = new EngineControl(ctx);
+    engineControl = new EngineControl(ctx);
     return engineControl.start();
+  }
+
+  public void stopEngine() throws Exception {
+    engineControl.stop();
   }
 
   private Path engineDir() throws MojoExecutionException {
