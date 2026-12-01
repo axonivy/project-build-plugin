@@ -49,6 +49,7 @@
     <skip.it.build.plugin>false</skip.it.build.plugin>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <ivy.api>14.0.3-SNAPSHOT</ivy.api>
+    <ivy.engine.compatibility.version>14.0</ivy.engine.compatibility.version>
     <victools.version>5.0.0</victools.version>
   </properties>
 
@@ -543,7 +544,7 @@
             <others>
               <property>
                 <name>ivy engine</name>
-                <value>14.0</value>
+                <value>${ivy.engine.compatibility.version}</value>
               </property>
             </others>
           </requirements>

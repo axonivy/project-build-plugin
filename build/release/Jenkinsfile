@@ -25,6 +25,7 @@ pipeline {
           }
           assertReleaseVersionFormat(version)
           assertReleaseVersionMatchesProjectVersion(version)
+          assertCompatibilityVersions(version)
 
           env.RELEASE_VERSION = params.qualifier ? "${version}-${params.qualifier}" : version
           currentBuild.description = params.dryRun ? "Dry run (${env.RELEASE_VERSION})" : env.RELEASE_VERSION
@@ -115,9 +116,9 @@ def assertReleaseBranch() {
   }
 }
 
-def assertReleaseVersionFormat(def version) {
+def assertReleaseVersionFormat(def version, def description = 'release') {
   if (!(version ==~ /\d+\.\d+\.\d+/)) {
-    error "Expected a valid release version, got '${version}'."
+    error "Expected a valid ${description} version, got '${version}'."
   }
 }
 
@@ -128,12 +129,63 @@ def assertReleaseVersionMatchesProjectVersion(def version) {
   }
 }
 
-def evaluateProjectVersion() {
-  def projectVersion
-  docker.build('maven').inside {
-    projectVersion = sh(script: "mvn help:evaluate -Dexpression=project.version -q -DforceStdout", returnStdout: true).trim()
+def assertCompatibilityVersions(def version) {
+  assertMinimumEngineVersion(version)
+  assertReportedEngineRequirement(version)
+}
+
+def assertMinimumEngineVersion(def releaseVersion) {
+  def file = 'src/main/java/ch/ivyteam/ivy/maven/AbstractEngineMojo.java'
+  def source = readFile(file: file)
+  def declaration = /MINIMAL_COMPATIBLE_VERSION = "/
+  def sourceParts = source.split(declaration, -1)
+  if (sourceParts.length != 2) {
+    error "Expected exactly one MINIMAL_COMPATIBLE_VERSION declaration in ${file}."
   }
+
+  def remainder = sourceParts[1]
+  def valueEnd = remainder.indexOf('"')
+  if (valueEnd < 0) {
+    error "Could not find the end of MINIMAL_COMPATIBLE_VERSION in ${file}."
+  }
+
+  def minimumVersion = remainder.substring(0, valueEnd)
+  assertReleaseVersionFormat(minimumVersion, 'minimum compatible engine')
+
+  def minimumMajorMinorVersion = majorMinorVersion(minimumVersion)
+  def releaseMajorMinorVersion = majorMinorVersion(releaseVersion)
+  if (minimumMajorMinorVersion != releaseMajorMinorVersion) {
+    error "Minimum compatible engine version ${minimumVersion} does not match major/minor of release version ${releaseVersion}."
+  }
+  if ((minimumVersion.tokenize('.')[2] as int) > (releaseVersion.tokenize('.')[2] as int)) {
+    error "Minimum compatible engine version ${minimumVersion} exceeds release version ${releaseVersion}."
+  }
+}
+
+def assertReportedEngineRequirement(def releaseVersion) {
+  def majorMinorVersion = majorMinorVersion(releaseVersion)
+  def requirementVersion = evaluateMavenProperty('ivy.engine.compatibility.version')
+  if (requirementVersion != majorMinorVersion) {
+    error "Reported ivy engine requirement ${requirementVersion} does not match major/minor of release version ${releaseVersion}."
+  }
+}
+
+def majorMinorVersion(def version) {
+  def versionParts = version.tokenize('.')
+  return "${versionParts[0]}.${versionParts[1]}"
+}
+
+def evaluateProjectVersion() {
+  def projectVersion = evaluateMavenProperty('project.version')
   return projectVersion.replaceFirst(/-SNAPSHOT$/, '')
+}
+
+def evaluateMavenProperty(def propertyName) {
+  def propertyValue
+  docker.build('maven').inside {
+    propertyValue = sh(script: "mvn help:evaluate -Dexpression=${propertyName} -q -DforceStdout", returnStdout: true).trim()
+  }
+  return propertyValue
 }
 
 def setNextSnapshotVersion(def version) {
