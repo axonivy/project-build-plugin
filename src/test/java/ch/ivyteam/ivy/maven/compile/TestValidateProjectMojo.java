@@ -205,6 +205,7 @@ class TestValidateProjectMojo {
   void summary_logsAtInfoLevel_whenNoErrorsOrWarningsArePresent() throws MojoFailureException {
     mojo.failOnError = true;
     mojo.failOnWarning = true;
+    mojo.skipIvyScriptValidation = true;
     mojo.excludeValidators = List.of(
         "role", "database", "form", "dataclass", "process",
         "restclient", "webserviceclient", "variable", "user", "xhtml");
@@ -214,23 +215,18 @@ class TestValidateProjectMojo {
 
     assertThat(log.getErrors()).isEmpty();
     assertThat(log.getWarnings()).isEmpty();
-    assertThat(log.getInfos().toString())
-        .contains("Project validation finished with no issues")
-        .contains("Project validation summary")
-        .contains("Errors:    0")
-        .contains("Warnings:  0")
-        .contains("Total:     0")
-        .contains("Skipped validators (10):")
-        .contains("- role")
-        .contains("- database")
-        .contains("- form")
-        .contains("- dataclass")
-        .contains("- process")
-        .contains("- restclient")
-        .contains("- webserviceclient")
-        .contains("- variable")
-        .contains("- xhtml")
-        .contains("- user");
+    var infos = log.getInfos().stream().map(Object::toString).map(String::trim).toList();
+    assertThat(infos)
+        .contains("Skipping IvyScript validator", "Skipping validator 'role'")
+        .doesNotContain("Skipped validators (10):", "Project validation summary");
+    var completion = infos.stream()
+        .filter(line -> line.startsWith("Project validation finished with no issues"))
+        .findFirst()
+        .orElseThrow();
+    assertThat(completion).matches("Project validation finished with no issues \\(Duration: \\d+ms\\)");
+    assertThat(infos.indexOf("Skipping validator 'role'"))
+        .isLessThan(infos.indexOf("Skipping IvyScript validator"));
+    assertThat(infos.indexOf("Skipping IvyScript validator")).isLessThan(infos.indexOf(completion));
   }
 
   @Test

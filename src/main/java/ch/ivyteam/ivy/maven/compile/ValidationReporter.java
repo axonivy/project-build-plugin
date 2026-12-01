@@ -43,6 +43,11 @@ class ValidationReporter {
   }
 
   void logSummary(String projectName, long durationMs, List<String> skippedValidators, boolean skipIvyScriptValidation) {
+    if (total() == 0) {
+      log.info("Project validation finished with no issues (Duration: " + durationMs + "ms)");
+      return;
+    }
+
     log.info("Project validation finished with " + findingsSummary());
     var logger = summaryLogger();
     logger.accept(RULE);

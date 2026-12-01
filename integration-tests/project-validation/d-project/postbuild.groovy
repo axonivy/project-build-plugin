@@ -4,8 +4,11 @@ if (!logFile.isFile()) {
 }
 
 def log = logFile.getText('UTF-8').replaceAll('\\u001B\\[[;\\d]*m', '')
-if (!log.contains('Project validation summary: d.project')) {
-  throw new IllegalStateException("d-project validation summary not found in log: ${logFile}")
+def hasNoIssuesResult = log.readLines().any {
+  it ==~ /\[INFO\] Project validation finished with no issues \(Duration: \d+ms\)/
+}
+if (!hasNoIssuesResult) {
+  throw new IllegalStateException("d-project no-issues validation result not found in log: ${logFile}")
 }
 
 def errorLines = log.readLines().findAll { it.startsWith('[ERROR]') }
