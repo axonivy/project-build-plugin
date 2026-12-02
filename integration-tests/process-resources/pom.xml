@@ -18,6 +18,10 @@
       <artifactId>ivy-api</artifactId>
     </dependency>
     <dependency>
+      <groupId>com.axonivy.ivy.api.extension</groupId>
+      <artifactId>ivy-process-extension-api</artifactId>
+    </dependency>
+    <dependency>
       <groupId>com.axonivy.ivy.api.test</groupId>
       <artifactId>ivy-test-api</artifactId>
       <scope>test</scope>
@@ -52,6 +56,9 @@
       <plugin>
         <groupId>com.axonivy.ivy.ci</groupId>
         <artifactId>project-build-plugin</artifactId>
+        <configuration>
+          <skipComponentsReport>false</skipComponentsReport>
+        </configuration>
       </plugin>
     </plugins>
   </build>

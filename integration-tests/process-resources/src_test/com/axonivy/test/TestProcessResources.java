@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import org.junit.jupiter.api.Test;
 
@@ -25,5 +27,13 @@ class TestProcessResources {
       var content = new String(in.readAllBytes(), StandardCharsets.UTF_8);
       assertThat(content).isEqualTo("hello from src_test resource");
     }
+  }
+
+  @Test
+  void componentConfigAnnotations() throws IOException {
+    var report = Files.readString(Path.of("target/components/process.json"));
+    assertThat(report)
+        .contains("\"description\" : \"reported greeting\"")
+        .contains("\"required\" : [ \"greeting\" ]");
   }
 }
