@@ -13,11 +13,10 @@ Maven plugin for the automated building of Axon Ivy Projects.
 
 ### Preparation
 
-- Update the default engine version in:
-  - [pom.xml](pom.xml#L676)
-- Raise the minimum engine version when introducing a new minor or major version:
-  - [AbstractEngineMojo](src/main/java/ch/ivyteam/ivy/maven/AbstractEngineMojo.java#L44)
-- Create a release branch if it does not exist yet (e.g. `release/13.2`).
+- When introducing a new minor or major version:
+  - Create a release branch if it does not exist yet (e.g. `release/13.2`).
+  - Raise the minimum engine version in [AbstractEngineMojo](src/main/java/ch/ivyteam/ivy/maven/AbstractEngineMojo.java#L46).
+  - Update the reported engine requirement property in [pom.xml](pom.xml#L546).
 
 ### Release
 
