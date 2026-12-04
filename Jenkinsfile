@@ -36,7 +36,7 @@ pipeline {
             if (params.dryRun) {
               args.add('-DaltDeploymentRepository=local::file:./target/deploy')
             }
-            def phase = isReleasingBranch() ? 'deploy' : 'verify'
+            def phase = isReleasingBranch() ? 'deploy' : 'deploy'
             maven cmd: "clean ${phase} " + args.join(' ')
             if (!params.dryRun && isReleasingBranch()) {
               def version = sh (script: "mvn help:evaluate -Dexpression=project.version -q -DforceStdout", returnStdout: true)

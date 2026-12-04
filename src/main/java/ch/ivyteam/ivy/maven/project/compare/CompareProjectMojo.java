@@ -16,6 +16,5 @@ public class CompareProjectMojo extends AbstractMojo {
   public void execute() throws MojoFailureException {
     getLog().info("compare project");
     ProjectCompareService.compares().forEach(l -> getLog().info(l.getClass().getName()));
-
   }
 }
