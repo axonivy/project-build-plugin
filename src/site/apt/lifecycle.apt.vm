@@ -7,7 +7,8 @@ iar Lifecycle
 *--------*---------*
  validate          | ${project.groupId}:${project.artifactId}:{{{./validate-mojo.html}validate}}
 *--------*---------*
- generate-sources  | ${project.groupId}:${project.artifactId}:{{{./ivy-add-generated-source-roots-mojo.html}ivy-add-generated-source-roots}}
+ generate-sources  | ${project.groupId}:${project.artifactId}:{{{./write-ivy-version-mojo.html}write-ivy-version}}
+                   | ${project.groupId}:${project.artifactId}:{{{./ivy-add-generated-source-roots-mojo.html}ivy-add-generated-source-roots}}
                    | ${project.groupId}:${project.artifactId}:{{{./generate-data-class-sources-mojo.html}generate-data-class-sources}}
                    | ${project.groupId}:${project.artifactId}:{{{./generate-dialog-form-sources-mojo.html}generate-dialog-form-sources}}
                    | ${project.groupId}:${project.artifactId}:{{{./generate-web-service-sources-mojo.html}generate-web-service-sources}}
@@ -34,6 +35,9 @@ iar Lifecycle
  deploy            | org.apache.maven.plugins:maven-deploy-plugin:deploy 
 *--------*---------*
 
+ The <<<write-ivy-version>>> goal writes the plugin's Ivy runtime version to <<<target/ivy-deps/ivy-version.txt>>>.
+ The Designer uses this file to compare the Maven runtime with the running Ivy Engine, ignoring build revisions.
+ Regenerate the file by rebuilding the project after changing the Maven configuration.
 
 
 iar-integration-test Lifecycle
