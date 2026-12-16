@@ -5,7 +5,7 @@
   <parent>
     <groupId>com.axonivy.ivy.api</groupId>
     <artifactId>ivy-project-parent</artifactId>
-    <version>14.0.3-SNAPSHOT</version>
+    <version>14.0.4-SNAPSHOT</version>
     <relativePath></relativePath>
   </parent>
   <groupId>validation</groupId>
@@ -19,6 +19,13 @@
     </dependency>
   </dependencies>
   <repositories>
+    <repository>
+      <snapshots>
+        <enabled>false</enabled>
+      </snapshots>
+      <id>central</id>
+      <url>https://repo.maven.apache.org/maven2</url>
+    </repository>
     <repository>
       <id>maven.axonivy.com</id>
       <url>https://maven.axonivy.com</url>
@@ -34,7 +41,7 @@
             <id>default-validateProject</id>
             <configuration>
               <failOnError>true</failOnError>
-              <failOnWarning>true</failOnWarning> 
+              <failOnWarning>true</failOnWarning>
             </configuration>
           </execution>
         </executions>
