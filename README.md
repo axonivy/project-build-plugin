@@ -27,6 +27,17 @@ Maven plugin for the automated building of Axon Ivy Projects.
 - Merge the pull request for the next development iteration.
   - Verify that the release is available on [Axon Ivy Nexus][axon-ivy-nexus].
   - Verify that the release is published on GitHub. ([Releases][github-releases])
+
+> [!NOTE]
+> Some tests are expected to fail on the pull request for the next development iteration:
+> - `codegen maven.invoker.it.codegenRegression`\
+>   `project-validation maven.invoker.it.project-validationRegression`\
+>   `project-validation_d-project maven.invoker.it.project-validation_d-projectRegression`\
+>   `initializationError com.axonivy.test.JakartaCodegenTest`\
+>   `* ch.ivyteam.ivy.maven.compile.TestValidateProjectMojoRegression`
+>   - **Cause**: Tests depend on aligned versions of the Ivy projects used for testing and the version of the `project-build-plugin`.
+>   - **Solution**: Fixes itself after raising Ivy project versions.
+
 - If you have created a new release branch, manually raise the version on the `master` branch to the next major or minor version:
   - Execute the following command in the root of this project (adjust version number accordingly):
 
