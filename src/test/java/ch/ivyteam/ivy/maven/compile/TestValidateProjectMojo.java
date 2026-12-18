@@ -38,7 +38,8 @@ class TestValidateProjectMojo {
 
   @Test
   void validate() throws MojoFailureException {
-    assertThat(mojo.failOnError).isFalse();
+    assertThat(mojo.failOnProjectValidationError).isFalse();
+    assertThat(mojo.failOnProjectValidationWarning).isFalse();
     var log = new LogCollector();
     mojo.setLog(log);
     mojo.execute();
@@ -82,10 +83,10 @@ class TestValidateProjectMojo {
     assertThat(log.getErrors().toString())
         .contains("Project is outdated (version: 140013). Convert it to the current version (" + ProjectVersion.CURRENT + ").");
 
-    mojo.failOnWarning = true;
+    mojo.failOnProjectValidationWarning = true;
     mojo.execute();
 
-    mojo.failOnError = true;
+    mojo.failOnProjectValidationError = true;
     assertThatThrownBy(mojo::execute)
         .isInstanceOf(MojoFailureException.class)
         .hasMessageContaining("Project is outdated");
@@ -94,8 +95,8 @@ class TestValidateProjectMojo {
   @Test
   void skip_completelySkipsValidation() throws MojoFailureException {
     mojo.skipProjectValidation = true;
-    mojo.failOnError = true;
-    mojo.failOnWarning = true;
+    mojo.failOnProjectValidationError = true;
+    mojo.failOnProjectValidationWarning = true;
     var log = new LogCollector();
     mojo.setLog(log);
     mojo.execute();
@@ -108,7 +109,7 @@ class TestValidateProjectMojo {
   @Test
   @InjectMojo(goal = ValidateProjectMojo.GOAL)
   @MojoParameter(name = "skipIvyScriptValidation", value = "true")
-  @MojoParameter(name = "failOnError", value = "true")
+  @MojoParameter(name = "failOnProjectValidationError", value = "true")
   void skipIvyScriptValidation_keepsOtherValidation(ValidateProjectMojo configuredMojo) {
     var log = new LogCollector();
     configuredMojo.setLog(log);
@@ -127,8 +128,8 @@ class TestValidateProjectMojo {
   @Test
   void deprecatedSkipScriptValidation_stillSkipsEntireValidation() throws MojoFailureException {
     mojo.skipScriptValidation = true;
-    mojo.failOnError = true;
-    mojo.failOnWarning = true;
+    mojo.failOnProjectValidationError = true;
+    mojo.failOnProjectValidationWarning = true;
     var log = new LogCollector();
     mojo.setLog(log);
     mojo.execute();
@@ -186,7 +187,7 @@ class TestValidateProjectMojo {
 
   @Test
   void summary_logsAtWarnLevel_whenOnlyWarningsArePresent() throws MojoFailureException {
-    mojo.failOnError = true;
+    mojo.failOnProjectValidationError = true;
     mojo.excludeValidators = List.of("role", "variable", "dataclass", "process", "form", "database", "xhtml");
     var log = new LogCollector();
     mojo.setLog(log);
@@ -203,8 +204,8 @@ class TestValidateProjectMojo {
 
   @Test
   void summary_logsAtInfoLevel_whenNoErrorsOrWarningsArePresent() throws MojoFailureException {
-    mojo.failOnError = true;
-    mojo.failOnWarning = true;
+    mojo.failOnProjectValidationError = true;
+    mojo.failOnProjectValidationWarning = true;
     mojo.skipIvyScriptValidation = true;
     mojo.excludeValidators = List.of(
         "role", "database", "form", "dataclass", "process",
@@ -250,8 +251,8 @@ class TestValidateProjectMojo {
   }
 
   @Test
-  void failOnError_failsWhenEnabled() {
-    mojo.failOnError = true;
+  void failOnProjectValidationError_failsWhenEnabled() {
+    mojo.failOnProjectValidationError = true;
     mojo.excludeValidators = List.of("xhtml");
     var log = new LogCollector();
     mojo.setLog(log);
@@ -263,8 +264,8 @@ class TestValidateProjectMojo {
   }
 
   @Test
-  void failOnWarning_failsWithoutErrors() {
-    mojo.failOnWarning = true;
+  void failOnProjectValidationWarning_failsWithoutErrors() {
+    mojo.failOnProjectValidationWarning = true;
     mojo.excludeValidators = List.of("role", "variable", "dataclass", "process", "form", "database", "xhtml");
     var log = new LogCollector();
     mojo.setLog(log);
@@ -277,9 +278,9 @@ class TestValidateProjectMojo {
   }
 
   @Test
-  void failOnWarning_doesNotFailForErrorsOnly() throws MojoFailureException {
-    mojo.failOnError = false;
-    mojo.failOnWarning = true;
+  void failOnProjectValidationWarning_doesNotFailForErrorsOnly() throws MojoFailureException {
+    mojo.failOnProjectValidationError = false;
+    mojo.failOnProjectValidationWarning = true;
     mojo.excludeValidators = List.of(
         "database", "form", "dataclass", "process", "restclient",
         "webserviceclient", "variable", "user", "xhtml");
@@ -293,9 +294,9 @@ class TestValidateProjectMojo {
   }
 
   @Test
-  void failOnErrorAndWarning_failsWithBothEnabled() {
-    mojo.failOnError = true;
-    mojo.failOnWarning = true;
+  void failOnProjectValidationErrorAndWarning_failsWithBothEnabled() {
+    mojo.failOnProjectValidationError = true;
+    mojo.failOnProjectValidationWarning = true;
     mojo.excludeValidators = List.of("xhtml");
     var log = new LogCollector();
     mojo.setLog(log);
@@ -308,21 +309,21 @@ class TestValidateProjectMojo {
   }
 
   @Test
-  void failOnError_doesNotFailByDefault() throws MojoFailureException {
+  void failOnProjectValidationError_doesNotFailByDefault() throws MojoFailureException {
     mojo.excludeValidators = List.of("xhtml");
     var log = new LogCollector();
     mojo.setLog(log);
 
     mojo.execute();
 
-    assertThat(mojo.failOnError).isFalse();
+    assertThat(mojo.failOnProjectValidationError).isFalse();
     assertThat(log.getErrors()).isNotEmpty();
   }
 
   @Test
-  void failOnWarning_failsWhenErrorsAreIgnored() {
-    mojo.failOnError = false;
-    mojo.failOnWarning = true;
+  void failOnProjectValidationWarning_failsWhenErrorsAreIgnored() {
+    mojo.failOnProjectValidationError = false;
+    mojo.failOnProjectValidationWarning = true;
     mojo.excludeValidators = List.of("xhtml");
     var log = new LogCollector();
     mojo.setLog(log);
