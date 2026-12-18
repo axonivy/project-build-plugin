@@ -40,8 +40,8 @@
           <execution>
             <id>default-validateProject</id>
             <configuration>
-              <failOnError>true</failOnError>
-              <failOnWarning>true</failOnWarning>
+              <failOnProjectValidationError>true</failOnProjectValidationError>
+              <failOnProjectValidationWarning>true</failOnProjectValidationWarning>
             </configuration>
           </execution>
         </executions>
