@@ -43,7 +43,7 @@ import ch.ivyteam.ivy.maven.engine.download.EngineDownloader;
 import ch.ivyteam.ivy.maven.engine.download.MavenEngineDownloader;
 import ch.ivyteam.ivy.maven.engine.download.URLEngineDownloader;
 import ch.ivyteam.ivy.maven.util.PathUtils;
-import net.lingala.zip4j.ZipFile;
+import ch.ivyteam.ivy.maven.util.ZipUtil;
 
 /**
  * Downloads an Axon Ivy Engine from the web if it does not yet exists in the
@@ -283,10 +283,10 @@ public class InstallEngineMojo extends AbstractEngineMojo {
   }
 
   private void unpackEngine(Path downloadZip) throws MojoExecutionException {
-    String targetLocation = getRawEngineDirectory().toAbsolutePath().toString();
-    getLog().info("Unpacking engine " + downloadZip.toAbsolutePath() + " to " + targetLocation);
-    try (var engineZip = new ZipFile(downloadZip.toFile())) {
-      engineZip.extractAll(targetLocation);
+    var target = getRawEngineDirectory().toAbsolutePath();
+    getLog().info("Unpacking engine " + downloadZip.toAbsolutePath() + " to " + target);
+    try {
+      ZipUtil.extract(downloadZip, target);
     } catch (IOException ex) {
       throw new MojoExecutionException("Failed to unpack downloaded engine '" + downloadZip + "'.", ex);
     }

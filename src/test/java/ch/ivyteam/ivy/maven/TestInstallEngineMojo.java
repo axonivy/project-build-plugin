@@ -31,6 +31,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.stream.IntStream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 import org.apache.maven.api.plugin.testing.InjectMojo;
 import org.apache.maven.api.plugin.testing.MojoTest;
@@ -47,9 +49,6 @@ import org.mockserver.model.MediaType;
 import ch.ivyteam.ivy.maven.engine.EngineClassLoaderFactory.OsgiDir;
 import ch.ivyteam.ivy.maven.engine.EngineVersionEvaluator;
 import ch.ivyteam.ivy.maven.engine.download.URLEngineDownloader;
-import net.lingala.zip4j.ZipFile;
-import net.lingala.zip4j.exception.ZipException;
-import net.lingala.zip4j.model.ZipParameters;
 
 @MojoTest
 class TestInstallEngineMojo {
@@ -128,11 +127,11 @@ class TestInstallEngineMojo {
     }
   }
 
-  private static Path createFakeEngineZip(String ivyVersion) throws IOException, ZipException {
-    var zipDir = createFakeEngineDir(ivyVersion);
-    var zipFile = zipDir.resolve("fake.zip");
-    try (var zip = new ZipFile(zipFile.toFile())) {
-      zip.createSplitZipFileFromFolder(zipDir.resolve(OsgiDir.INSTALL_AREA).toFile(), new ZipParameters(), false, 0);
+  private static Path createFakeEngineZip(String ivyVersion) throws IOException {
+    var zipFile = createTempDir("fake").resolve("fake.zip");
+    try (var zip = new ZipOutputStream(Files.newOutputStream(zipFile))) {
+      zip.putNextEntry(new ZipEntry(getFakeLibraryPath(ivyVersion)));
+      zip.write("fake library".getBytes(StandardCharsets.UTF_8));
     }
     return zipFile;
   }
@@ -199,7 +198,7 @@ class TestInstallEngineMojo {
     mojo.engineDownloadUrl = mockEngineZip();
 
     mojo.execute();
-    assertThat(mojo.engineDirectory).isNotEmptyDirectory();
+    assertThat(mojo.engineDirectory.resolve(getFakeLibraryPath(mojo.ivyVersion))).hasContent("fake library");
   }
 
   @Test
