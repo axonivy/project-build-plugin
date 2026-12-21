@@ -38,16 +38,16 @@ Maven plugin for the automated building of Axon Ivy Projects.
 >   - **Cause**: Tests depend on aligned versions of the Ivy projects used for testing and the version of the `project-build-plugin`.
 >   - **Solution**: Fixes itself after raising Ivy project versions.
 
-- If you have created a new release branch, manually raise the version on the `master` branch to the next major or minor version:
+- If you have created a new release branch, manually raise the version on the `main` branch to the next major or minor version:
   - Execute the following command in the root of this project (adjust version number accordingly):
 
     ```bash
     mvn versions:set -DnewVersion=15.1.0-SNAPSHOT -DprocessAllModules -DgenerateBackupPoms=false
     ```
 
-  - Repeat the preparation steps on the `master` branch.
+  - Repeat the preparation steps on the `main` branch.
   - If this change reflects a major bump, update the `versionPrefix` query parameter in the badge URLs below.
-  - Add the appropriate label (`major` or `minor`) to the pull request so that the release drafter creates a separate, versioned release draft for the `master` branch and tracks changes appropriately.
+  - Add the appropriate label (`major` or `minor`) to the pull request so that the release drafter creates a separate, versioned release draft for the `main` branch and tracks changes appropriately.
 
 ## Authors
 
@@ -69,4 +69,4 @@ The Apache License, Version 2.0
 [release-build]: https://jenkins.ivyteam.io/job/project-build-plugin_release/
 [axon-ivy-nexus]: https://nexus.axonivy.com/
 [github-releases]: https://github.com/axonivy/project-build-plugin/releases
-[raise-version-job]: https://jenkins.ivyteam.io/view/jobs/job/github-repo-manager_raise-build-plugin-version/job/master/
+[raise-version-job]: https://jenkins.ivyteam.io/view/jobs/job/github-repo-manager_raise-build-plugin-version/job/main/

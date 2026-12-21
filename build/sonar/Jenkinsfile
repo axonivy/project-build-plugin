@@ -13,7 +13,7 @@ pipeline {
   stages {
     stage('build') {
       when {
-        branch 'master'
+        branch 'main'
       }
       steps {
         script {
