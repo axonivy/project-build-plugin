@@ -3,7 +3,7 @@ name: Release Drafter
 on:
   push:
     branches:
-      - master
+      - main
       - release/14.0
       - release/12.0
   workflow_dispatch:

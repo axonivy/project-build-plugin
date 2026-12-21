@@ -15,7 +15,7 @@
     },
     {
       "matchBaseBranches": [
-        "master"
+        "main"
       ],
       "matchDepTypes": [
         "build",
