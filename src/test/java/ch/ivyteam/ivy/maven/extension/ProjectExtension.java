@@ -22,7 +22,7 @@ import org.junit.jupiter.api.extension.ExtensionContext;
 import org.mockito.Mockito;
 
 import ch.ivyteam.ivy.maven.util.PathUtils;
-import ch.ivyteam.ivy.process.rdm.IProcessManager;
+import ch.ivyteam.ivy.resource.datamodel.IResourceDataModelProviderManager;
 
 public class ProjectExtension implements BeforeAllCallback, AfterAllCallback, BeforeEachCallback, AfterEachCallback {
 
@@ -58,15 +58,15 @@ public class ProjectExtension implements BeforeAllCallback, AfterAllCallback, Be
 
   @Override
   public void beforeEach(ExtensionContext context) throws Exception {
+    IResourceDataModelProviderManager.instance().start();
     clearDirectory(project);
-    IProcessManager.instance().clearCache();
     copyDirectory(userDir.resolve(testBase), project);
   }
 
   @Override
   public void afterEach(ExtensionContext context) throws Exception {
     clearDirectory(project);
-    IProcessManager.instance().clearCache();
+    IResourceDataModelProviderManager.instance().stop();
   }
 
   public static MavenProject project() throws IOException {
