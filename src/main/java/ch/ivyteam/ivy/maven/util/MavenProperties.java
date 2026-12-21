@@ -46,9 +46,8 @@ public class MavenProperties {
   public void append(String key, String value) {
     String current = get(key);
     if (StringUtils.isNotEmpty(current)) {
-      value = current += value;
+      value = current + value;
     }
     set(key, value);
   }
-
 }

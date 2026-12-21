@@ -23,11 +23,10 @@ public class PluginInfo {
       int patch = Integer.parseInt(matcher.group(3));
       String qualifier = matcher.group(4) == null ? "" : matcher.group(4);
       return Optional.of(new Version(major, minor, patch, qualifier));
-    } catch (NumberFormatException ex) {
+    } catch (NumberFormatException _) {
       return Optional.empty();
     }
   }
 
-  public record Version(int major, int minor, int patch, String qualifier) {
-  }
+  public record Version(int major, int minor, int patch, String qualifier) {}
 }
