@@ -161,9 +161,9 @@ public class IarPackagingMojo extends AbstractMojo {
   }
 
   /**
-   * @return Virtual .ivyproject with updated version. 
-   * Never on disk; to allow standalone CLI usage of pack-iar mojo. 
-   * Without creating any other file appart from the .iar in the target dir.
+   * @return Virtual .ivyproject with updated version.
+   *         Never on disk; to allow standalone CLI usage of pack-iar mojo.
+   *         Without creating any other file appart from the .iar in the target dir.
    */
   private PlexusIoResource getUpdateIvyProject(File projectDir) throws IOException {
     var sourceIvyProject = projectDir.toPath().resolve(IVY_PROJECT);
@@ -171,28 +171,25 @@ public class IarPackagingMojo extends AbstractMojo {
     var content = ivyProjectMeta.getBytes(StandardCharsets.UTF_8);
     var resourceFile = Files.exists(sourceIvyProject) ? sourceIvyProject : projectDir.toPath().resolve("pom.xml");
     // Plexus uses the backing file for attributes; the supplied content is authoritative.
-    var ivyProjectResource = ResourceFactory.createResource(
+    return ResourceFactory.createResource(
         resourceFile.toFile().getCanonicalFile(),
         IVY_PROJECT,
         () -> new ByteArrayInputStream(content),
         (_, input) -> input);
-    return ivyProjectResource;
   }
 
-  private String readUpdateVersion(Path ivyProject) throws IOException {
+  private String readUpdateVersion(Path ivyProject) {
     String meta;
-    try{
+    try {
       meta = Files.readString(ivyProject, StandardCharsets.UTF_8);
-    } catch (IOException ex) {
-      meta = "project="+project.getArtifactId()+"\n";
+    } catch (IOException _) {
+      meta = "project=" + project.getArtifactId() + "\n";
     }
-    
     var version = ProjectVersion.CURRENT;
     var versionLess = meta.lines()
-      .filter(v -> !v.startsWith("version="));
-    var targetMeta = Stream.concat(versionLess, Stream.of("version="+version))
-      .collect(Collectors.joining("\n"));
-    return targetMeta;
+        .filter(v -> !v.startsWith("version="));
+    return Stream.concat(versionLess, Stream.of("version=" + version))
+        .collect(Collectors.joining("\n"));
   }
 
   private void archiveClasses(Path projectDir, ZipArchiver archiver) {
