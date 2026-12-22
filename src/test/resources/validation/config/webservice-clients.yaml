@@ -1,11 +1,11 @@
 # yaml-language-server: $schema=https://json-schema.axonivy.com/15.1-dev/config/webservice-clients.json
 WebServiceClients:
-  testname:
-    Name: test.name
+  test.name:
+    Name: testname
     Endpoints:
       ? ''
       :   - ''
-  test-name:
+  test name:
     Name: test name
     Endpoints:
       ? ''

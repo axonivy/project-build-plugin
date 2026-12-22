@@ -543,7 +543,7 @@
             <others>
               <property>
                 <name>ivy engine</name>
-                <value>14.0</value>
+                <value>15.1</value>
               </property>
             </others>
           </requirements>
