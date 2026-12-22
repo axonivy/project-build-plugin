@@ -67,7 +67,7 @@ class TestInstallEngineMojo {
     mockBaseUrl = "http://localhost:" + mock.getPort();
 
     mojo.plugin = new PluginDescriptor();
-    mojo.plugin.setVersion("14.0.1-SNAPSHOT");
+    mojo.plugin.setVersion(AbstractEngineMojo.MINIMAL_COMPATIBLE_VERSION + "-SNAPSHOT");
     mojo.ivyVersion = mojo.getDefaultVersion();
   }
 

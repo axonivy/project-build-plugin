@@ -1,10 +1,10 @@
 # yaml-language-server: $schema=https://json-schema.axonivy.com/15.1-dev/config/rest-clients.json
 RestClients:
-  test-name:
+  test name:
     Name: test name
     Features:
       - ch.ivyteam.ivy.rest.client.mapper.JsonFeature
-  testname:
-    Name: test.name
+  test.name:
+    Name: testname
     Features:
       - ch.ivyteam.ivy.rest.client.mapper.JsonFeature
