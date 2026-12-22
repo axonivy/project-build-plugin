@@ -4,8 +4,7 @@ on:
   push:
     branches:
       - main
-      - release/14.0
-      - release/12.0
+      - release/*
   workflow_dispatch:
 
 jobs:
@@ -15,9 +14,19 @@ jobs:
       pull-requests: read
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v6
+      - name: Read release version from POM
+        id: release_version
+        shell: bash
+        run: |
+          version=$(mvn -N -q -DforceStdout help:evaluate -Dexpression=project.version)
+          version=${version%-SNAPSHOT}
+          printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
+
       - uses: release-drafter/release-drafter@v7
         with:
           config-name: release-drafter.yml
           commitish: ${{ github.ref_name }}
+          version: ${{ steps.release_version.outputs.version }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
