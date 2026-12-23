@@ -1,0 +1,4 @@
+_extends: release-drafter.yml
+name-template: Next
+tag-template: next
+tag-prefix: next
