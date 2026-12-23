@@ -1,6 +1,5 @@
 name-template: v$RESOLVED_VERSION 🧪
 tag-template: v$RESOLVED_VERSION
-filter-by-commitish: true
 categories:
   - title: 🚀 Features
     when:
@@ -27,16 +26,6 @@ categories:
   - type: pre-exclude
     when:
       label: skip-changelog
-  - type: version-resolver
-    semver-increment: major
-    when:
-      label: major
-  - type: version-resolver
-    semver-increment: minor
-    when:
-      label: minor
-  - type: version-resolver
-    semver-increment: patch
 change-template: "- $TITLE @$AUTHOR (#$NUMBER)"
 change-title-escapes: \<*_&
 template: |
