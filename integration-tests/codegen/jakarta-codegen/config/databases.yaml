@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://json-schema.axonivy.com/15.1-dev/config/databases.json
 Databases:
   memory:
-    Url: jdbc:hsqldb:mem:carLounge
-    Driver: org.hsqldb.jdbc.JDBCDriver
+    Url: jdbc:h2:mem:carLounge;DB_CLOSE_DELAY=-1
+    Driver: org.h2.Driver
     Password: ${decrypt:}
